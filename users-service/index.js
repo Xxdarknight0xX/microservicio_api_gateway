@@ -1,6 +1,7 @@
 const express = require('express');
 const axios = require('axios');
 require('dotenv').config();
+const cors = require('cors'); // Agregar esta línea
 
 const sequelize = require('./config/database');
 const userRoutes = require('./routes/userRoutes'); 
@@ -8,7 +9,15 @@ const userRoutes = require('./routes/userRoutes');
 const app = express();
 const port = 3001;
 
+// Configurar CORS - AGREGAR ESTO
+app.use(cors({
+    origin: ['http://127.0.0.1:5500', 'http://localhost:5500', 'http://localhost:3000'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(express.json());
+
 const PRODUCTS_SERVICE_URL = 'http://localhost:3002';
 
 app.get('/productos-desde-usuarios', async (req, res) => {
@@ -26,6 +35,7 @@ app.get('/productos-desde-usuarios', async (req, res) => {
 });
 
 app.use('/usuarios', userRoutes);
+
 const syncDatabase = async () => {
   try {
     await sequelize.authenticate();

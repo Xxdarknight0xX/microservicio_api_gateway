@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Usuarios - Debug</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-2xl font-bold mb-6">Debug - Sistema de Usuarios</h1>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- Panel de URLs -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-lg font-semibold mb-4">Configuración de URLs</h2>
+                <div class="space-y-2">
+                    <div>
+                        <label class="font-medium">API Gateway:</label>
+                        <code class="ml-2 bg-gray-100 p-1 rounded">http://localhost:3000/usuarios</code>
+                    </div>
+                    <div>
+                        <label class="font-medium">Users Service Directo:</label>
+                        <code class="ml-2 bg-gray-100 p-1 rounded">http://localhost:3001/usuarios</code>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Estado -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h2 class="text-lg font-semibold mb-4">Estado de Conexión</h2>
+                <div id="connection-status" class="space-y-2">
+                    <div class="flex items-center">
+                        <div id="gateway-status" class="w-3 h-3 rounded-full bg-gray-400 mr-2"></div>
+                        <span>API Gateway (3000)</span>
+                    </div>
+                    <div class="flex items-center">
+                        <div id="users-service-status" class="w-3 h-3 rounded-full bg-gray-400 mr-2"></div>
+                        <span>Users Service (3001)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de prueba -->
+        <div class="bg-white p-6 rounded-lg shadow mb-6">
+            <h2 class="text-lg font-semibold mb-4">Pruebas de Conexión</h2>
+            <div class="flex space-x-4">
+                <button onclick="testGateway()" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                    Probar Gateway
+                </button>
+                <button onclick="testDirect()" class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600">
+                    Probar Users Service Directo
+                </button>
+                <button onclick="testCORS()" class="px-4 py-2 bg-purple-500 text-white rounded hover:bg-purple-600">
+                    Probar CORS
+                </button>
+            </div>
+        </div>
+
+        <!-- Resultados -->
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-lg font-semibold mb-4">Resultados</h2>
+            <pre id="results" class="bg-gray-100 p-4 rounded max-h-96 overflow-auto"></pre>
+        </div>
+
+        <!-- Formulario manual -->
+        <div class="bg-white p-6 rounded-lg shadow mt-6">
+            <h2 class="text-lg font-semibold mb-4">Prueba Manual</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <input type="text" id="test-url" placeholder="URL" value="http://localhost:3000/usuarios" class="border p-2 rounded">
+                <select id="test-method" class="border p-2 rounded">
+                    <option value="GET">GET</option>
+                    <option value="POST">POST</option>
+                </select>
+                <button onclick="manualTest()" class="bg-blue-500 text-white rounded hover:bg-blue-600">
+                    Ejecutar Prueba
+                </button>
+            </div>
+            <textarea id="test-body" placeholder='{"nombre":"Test","email":"test@test.com","telefono":"123456789"}' class="w-full border p-2 rounded mb-2" rows="3"></textarea>
+        </div>
+    </div>
+
+    <script>
+        const results = document.getElementById('results');
+        const gatewayStatus = document.getElementById('gateway-status');
+        const usersServiceStatus = document.getElementById('users-service-status');
+
+        function log(message) {
+            results.textContent += message + '\n';
+            results.scrollTop = results.scrollHeight;
+        }
+
+        function updateStatus(element, status) {
+            if (status === 'success') {
+                element.className = 'w-3 h-3 rounded-full bg-green-500 mr-2';
+            } else if (status === 'error') {
+                element.className = 'w-3 h-3 rounded-full bg-red-500 mr-2';
+            } else {
+                element.className = 'w-3 h-3 rounded-full bg-gray-400 mr-2';
+            }
+        }
+
+        async function testGateway() {
+            log('\n=== Probando Gateway (3000) ===');
+            try {
+                const response = await fetch('http://localhost:3000/usuarios');
+                log(`Status: ${response.status} ${response.statusText}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Respuesta: ${JSON.stringify(data, null, 2)}`);
+                    updateStatus(gatewayStatus, 'success');
+                } else {
+                    log(`Error: ${await response.text()}`);
+                    updateStatus(gatewayStatus, 'error');
+                }
+            } catch (error) {
+                log(`Error de conexión: ${error.message}`);
+                updateStatus(gatewayStatus, 'error');
+            }
+        }
+
+        async function testDirect() {
+            log('\n=== Probando Users Service Directo (3001) ===');
+            try {
+                const response = await fetch('http://localhost:3001/usuarios');
+                log(`Status: ${response.status} ${response.statusText}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Respuesta: ${JSON.stringify(data, null, 2)}`);
+                    updateStatus(usersServiceStatus, 'success');
+                } else {
+                    log(`Error: ${await response.text()}`);
+                    updateStatus(usersServiceStatus, 'error');
+                }
+            } catch (error) {
+                log(`Error de conexión: ${error.message}`);
+                updateStatus(usersServiceStatus, 'error');
+            }
+        }
+
+        async function testCORS() {
+            log('\n=== Probando CORS ===');
+            try {
+                const response = await fetch('http://localhost:3001/usuarios', {
+                    method: 'OPTIONS'
+                });
+                log(`CORS OPTIONS Status: ${response.status}`);
+                log(`CORS Headers: ${JSON.stringify(Object.fromEntries(response.headers), null, 2)}`);
+            } catch (error) {
+                log(`CORS Error: ${error.message}`);
+            }
+        }
+
+        async function manualTest() {
+            const url = document.getElementById('test-url').value;
+            const method = document.getElementById('test-method').value;
+            const body = document.getElementById('test-body').value;
+
+            log(`\n=== Prueba Manual: ${method} ${url} ===`);
+            
+            try {
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+
+                if (method !== 'GET' && body) {
+                    options.body = body;
+                }
+
+                const response = await fetch(url, options);
+                log(`Status: ${response.status} ${response.statusText}`);
+                log(`Headers: ${JSON.stringify(Object.fromEntries(response.headers), null, 2)}`);
+                
+                const text = await response.text();
+                try {
+                    const json = JSON.parse(text);
+                    log(`Respuesta: ${JSON.stringify(json, null, 2)}`);
+                } catch {
+                    log(`Respuesta: ${text}`);
+                }
+            } catch (error) {
+                log(`Error: ${error.message}`);
+            }
+        }
+
+        // Ejecutar pruebas automáticamente al cargar
+        setTimeout(() => {
+            testGateway();
+            setTimeout(testDirect, 1000);
+        }, 500);
+    </script>
+</body>
+</html>

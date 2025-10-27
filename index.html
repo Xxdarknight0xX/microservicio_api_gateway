@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Usuarios</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        secondary: '#1e40af',
+                        accent: '#60a5fa'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-primary">Sistema de Gestión de Usuarios</h1>
+            <div class="flex items-center space-x-4">
+                <button id="debug-btn" class="px-3 py-1 bg-yellow-500 text-white rounded text-sm hover:bg-yellow-600">
+                    <i class="fas fa-bug mr-1"></i>Debug
+                </button>
+                <span class="text-gray-600"><i class="fas fa-user-circle mr-2"></i>Admin</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Debug Panel (oculto inicialmente) -->
+    <div id="debug-panel" class="bg-yellow-100 border-l-4 border-yellow-500 p-4 hidden">
+        <div class="container mx-auto">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-yellow-800">Modo Debug</h3>
+                <button id="close-debug" class="text-yellow-600 hover:text-yellow-800">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="mt-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-yellow-700">URL del API:</label>
+                    <input type="text" id="api-url-input" value="http://localhost:3000/usuarios" 
+                           class="w-full mt-1 px-2 py-1 border border-yellow-300 rounded text-sm">
+                </div>
+                <div class="flex items-end space-x-2">
+                    <button id="test-connection" class="px-3 py-1 bg-yellow-500 text-white rounded text-sm hover:bg-yellow-600">
+                        Probar Conexión
+                    </button>
+                    <button id="save-url" class="px-3 py-1 bg-green-500 text-white rounded text-sm hover:bg-green-600">
+                        Guardar
+                    </button>
+                </div>
+                <div>
+                    <p id="debug-status" class="text-sm text-yellow-700"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-blue-100 text-primary">
+                        <i class="fas fa-users text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <h2 class="text-lg font-semibold text-gray-700">Total Usuarios</h2>
+                        <p id="total-users" class="text-2xl font-bold">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-green-100 text-green-500">
+                        <i class="fas fa-check-circle text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <h2 class="text-lg font-semibold text-gray-700">API Activa</h2>
+                        <p id="api-status" class="text-2xl font-bold text-green-500">Conectado</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-purple-100 text-purple-500">
+                        <i class="fas fa-database text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <h2 class="text-lg font-semibold text-gray-700">Base de Datos</h2>
+                        <p class="text-2xl font-bold">MySQL</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls and User Form -->
+        <div class="bg-white rounded-lg shadow-md mb-8">
+            <div class="p-6 border-b">
+                <h2 class="text-xl font-bold text-gray-800">Gestión de Usuarios</h2>
+                <p class="text-gray-600">Agregar, editar o eliminar usuarios del sistema</p>
+            </div>
+            
+            <!-- User Form -->
+            <div class="p-6 border-b">
+                <form id="user-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="hidden" id="user-id">
+                    <div>
+                        <label for="nombre" class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                        <input type="text" id="nombre" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                        <input type="email" id="email" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div>
+                        <label for="telefono" class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                        <input type="text" id="telefono" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    </div>
+                    <div class="md:col-span-3 flex justify-end space-x-3 mt-4">
+                        <button type="button" id="cancel-btn" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 hidden">Cancelar</button>
+                        <button type="submit" id="submit-btn" class="px-4 py-2 bg-primary text-white rounded-md hover:bg-secondary transition">Agregar Usuario</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Search and Actions -->
+            <div class="p-6 flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
+                <div class="relative w-full md:w-auto">
+                    <input type="text" id="search-input" placeholder="Buscar usuarios..." class="w-full md:w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary">
+                    <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+                <div class="flex space-x-2">
+                    <button id="refresh-btn" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition">
+                        <i class="fas fa-sync-alt mr-2"></i>Actualizar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Teléfono</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Users will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Loading State -->
+            <div id="loading-state" class="p-8 text-center">
+                <i class="fas fa-spinner fa-spin text-3xl text-primary mb-4"></i>
+                <p class="text-gray-600">Cargando usuarios...</p>
+            </div>
+            
+            <!-- Empty State -->
+            <div id="empty-state" class="p-8 text-center hidden">
+                <i class="fas fa-users text-3xl text-gray-400 mb-4"></i>
+                <p class="text-gray-600">No hay usuarios registrados</p>
+                <button id="add-first-user" class="mt-4 px-4 py-2 bg-primary text-white rounded-md hover:bg-secondary transition">
+                    Agregar primer usuario
+                </button>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="p-8 text-center hidden">
+                <i class="fas fa-exclamation-triangle text-3xl text-red-500 mb-4"></i>
+                <p class="text-gray-600">Error al cargar los usuarios</p>
+                <p id="error-message" class="text-sm text-red-500 mt-2"></p>
+                <button id="retry-load" class="mt-4 px-4 py-2 bg-primary text-white rounded-md hover:bg-secondary transition">
+                    Reintentar
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t mt-12">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <p class="text-gray-600 mb-4 md:mb-0">Sistema de Gestión de Usuarios &copy; 2023</p>
+                <div class="flex space-x-4">
+                    <span id="api-url-display" class="text-gray-500"><i class="fas fa-server mr-1"></i> API: http://localhost:3000/usuarios</span>
+                    <span class="text-gray-500"><i class="fas fa-database mr-1"></i> MySQL</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 p-4 rounded-lg shadow-lg hidden transition-opacity duration-300">
+        <div class="flex items-center">
+            <i id="toast-icon" class="fas fa-check-circle mr-2"></i>
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div class="p-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-2">Confirmar Eliminación</h3>
+                <p class="text-gray-600 mb-6">¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.</p>
+                <div class="flex justify-end space-x-3">
+                    <button id="cancel-delete" class="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">Cancelar</button>
+                    <button id="confirm-delete" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">Eliminar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Configuration - Configurable
+        let API_BASE_URL = localStorage.getItem('apiUrl') || 'http://localhost:3000/usuarios';
+        let users = [];
+        let userToDelete = null;
+
+        // DOM Elements
+        const userForm = document.getElementById('user-form');
+        const usersTableBody = document.getElementById('users-table-body');
+        const loadingState = document.getElementById('loading-state');
+        const emptyState = document.getElementById('empty-state');
+        const errorState = document.getElementById('error-state');
+        const errorMessage = document.getElementById('error-message');
+        const totalUsersElement = document.getElementById('total-users');
+        const apiStatusElement = document.getElementById('api-status');
+        const apiUrlDisplay = document.getElementById('api-url-display');
+        const searchInput = document.getElementById('search-input');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const addFirstUserBtn = document.getElementById('add-first-user');
+        const retryLoadBtn = document.getElementById('retry-load');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+        const toastIcon = document.getElementById('toast-icon');
+        const confirmModal = document.getElementById('confirm-modal');
+        const cancelDeleteBtn = document.getElementById('cancel-delete');
+        const confirmDeleteBtn = document.getElementById('confirm-delete');
+        
+        // Debug elements
+        const debugBtn = document.getElementById('debug-btn');
+        const debugPanel = document.getElementById('debug-panel');
+        const closeDebug = document.getElementById('close-debug');
+        const apiUrlInput = document.getElementById('api-url-input');
+        const testConnectionBtn = document.getElementById('test-connection');
+        const saveUrlBtn = document.getElementById('save-url');
+        const debugStatus = document.getElementById('debug-status');
+
+        // Initialize
+        function initialize() {
+            updateApiUrlDisplay();
+            loadUsers();
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', initialize);
+        
+        userForm.addEventListener('submit', handleFormSubmit);
+        searchInput.addEventListener('input', filterUsers);
+        refreshBtn.addEventListener('click', loadUsers);
+        cancelBtn.addEventListener('click', resetForm);
+        addFirstUserBtn.addEventListener('click', () => {
+            resetForm();
+            document.getElementById('nombre').focus();
+        });
+        retryLoadBtn.addEventListener('click', loadUsers);
+        cancelDeleteBtn.addEventListener('click', () => {
+            confirmModal.classList.add('hidden');
+        });
+        confirmDeleteBtn.addEventListener('click', deleteUser);
+        
+        // Debug event listeners
+        debugBtn.addEventListener('click', () => {
+            debugPanel.classList.toggle('hidden');
+            apiUrlInput.value = API_BASE_URL;
+        });
+        
+        closeDebug.addEventListener('click', () => {
+            debugPanel.classList.add('hidden');
+        });
+        
+        testConnectionBtn.addEventListener('click', testConnection);
+        saveUrlBtn.addEventListener('click', saveApiUrl);
+
+        // Functions
+        function updateApiUrlDisplay() {
+            apiUrlDisplay.innerHTML = `<i class="fas fa-server mr-1"></i> API: ${API_BASE_URL}`;
+        }
+
+        async function loadUsers() {
+            showLoadingState();
+            hideErrorState();
+            
+            try {
+                console.log('Cargando usuarios desde:', API_BASE_URL);
+                const response = await fetch(API_BASE_URL, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('Respuesta recibida:', response.status, response.statusText);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('Datos recibidos:', data);
+                
+                users = Array.isArray(data) ? data : [data];
+                displayUsers(users);
+                updateStats();
+                updateApiStatus(true);
+                
+                if (users.length === 0) {
+                    showEmptyState();
+                } else {
+                    hideEmptyState();
+                }
+            } catch (error) {
+                console.error('Error loading users:', error);
+                showErrorState(error.message);
+                updateApiStatus(false);
+            } finally {
+                hideLoadingState();
+            }
+        }
+
+        function displayUsers(usersToDisplay) {
+            usersTableBody.innerHTML = '';
+            
+            usersToDisplay.forEach(user => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${user.id}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${user.nombre}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${user.email}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${user.telefono || 'No especificado'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button class="edit-btn text-primary hover:text-secondary mr-3" data-id="${user.id}">
+                            <i class="fas fa-edit mr-1"></i>Editar
+                        </button>
+                        <button class="delete-btn text-red-600 hover:text-red-800" data-id="${user.id}">
+                            <i class="fas fa-trash-alt mr-1"></i>Eliminar
+                        </button>
+                    </td>
+                `;
+                usersTableBody.appendChild(row);
+            });
+            
+            // Add event listeners to edit and delete buttons
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const userId = e.currentTarget.getAttribute('data-id');
+                    editUser(userId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const userId = e.currentTarget.getAttribute('data-id');
+                    confirmDelete(userId);
+                });
+            });
+        }
+
+        function filterUsers() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const filteredUsers = users.filter(user => 
+                user.nombre.toLowerCase().includes(searchTerm) || 
+                user.email.toLowerCase().includes(searchTerm) ||
+                (user.telefono && user.telefono.toLowerCase().includes(searchTerm))
+            );
+            displayUsers(filteredUsers);
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const userId = document.getElementById('user-id').value;
+            const nombre = document.getElementById('nombre').value;
+            const email = document.getElementById('email').value;
+            const telefono = document.getElementById('telefono').value;
+            
+            const userData = { nombre, email, telefono };
+            
+            try {
+                let response;
+                let url = API_BASE_URL;
+                let method = 'POST';
+                
+                if (userId) {
+                    // Update existing user
+                    url = `${API_BASE_URL}/${userId}`;
+                    method = 'PUT';
+                }
+                
+                console.log('Enviando datos:', method, url, userData);
+                
+                response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(errorText || `HTTP ${response.status}`);
+                }
+                
+                resetForm();
+                loadUsers();
+                showToast(
+                    userId ? 'Usuario actualizado correctamente' : 'Usuario creado correctamente',
+                    'success'
+                );
+            } catch (error) {
+                console.error('Error saving user:', error);
+                showToast(error.message || 'Error al guardar el usuario', 'error');
+            }
+        }
+
+        function editUser(userId) {
+            const user = users.find(u => u.id == userId);
+            if (user) {
+                document.getElementById('user-id').value = user.id;
+                document.getElementById('nombre').value = user.nombre;
+                document.getElementById('email').value = user.email;
+                document.getElementById('telefono').value = user.telefono || '';
+                
+                submitBtn.textContent = 'Actualizar Usuario';
+                cancelBtn.classList.remove('hidden');
+                
+                // Scroll to form
+                userForm.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function confirmDelete(userId) {
+            userToDelete = userId;
+            confirmModal.classList.remove('hidden');
+        }
+
+        async function deleteUser() {
+            if (!userToDelete) return;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/${userToDelete}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                confirmModal.classList.add('hidden');
+                loadUsers();
+                showToast('Usuario eliminado correctamente', 'success');
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                showToast('Error al eliminar el usuario', 'error');
+            } finally {
+                userToDelete = null;
+            }
+        }
+
+        function resetForm() {
+            userForm.reset();
+            document.getElementById('user-id').value = '';
+            submitBtn.textContent = 'Agregar Usuario';
+            cancelBtn.classList.add('hidden');
+        }
+
+        function updateStats() {
+            totalUsersElement.textContent = users.length;
+        }
+
+        function updateApiStatus(isConnected) {
+            if (isConnected) {
+                apiStatusElement.textContent = 'Conectado';
+                apiStatusElement.className = 'text-2xl font-bold text-green-500';
+            } else {
+                apiStatusElement.textContent = 'Desconectado';
+                apiStatusElement.className = 'text-2xl font-bold text-red-500';
+            }
+        }
+
+        function showLoadingState() {
+            loadingState.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            errorState.classList.add('hidden');
+            usersTableBody.innerHTML = '';
+        }
+
+        function hideLoadingState() {
+            loadingState.classList.add('hidden');
+        }
+
+        function showEmptyState() {
+            emptyState.classList.remove('hidden');
+            errorState.classList.add('hidden');
+            usersTableBody.innerHTML = '';
+        }
+
+        function hideEmptyState() {
+            emptyState.classList.add('hidden');
+        }
+
+        function showErrorState(message) {
+            errorState.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            usersTableBody.innerHTML = '';
+            errorMessage.textContent = message;
+        }
+
+        function hideErrorState() {
+            errorState.classList.add('hidden');
+        }
+
+        function showToast(message, type) {
+            toastMessage.textContent = message;
+            
+            // Set color based on type
+            if (type === 'success') {
+                toast.className = 'fixed bottom-4 right-4 p-4 rounded-lg shadow-lg bg-green-500 text-white flex items-center transition-opacity duration-300';
+                toastIcon.className = 'fas fa-check-circle mr-2';
+            } else {
+                toast.className = 'fixed bottom-4 right-4 p-4 rounded-lg shadow-lg bg-red-500 text-white flex items-center transition-opacity duration-300';
+                toastIcon.className = 'fas fa-exclamation-circle mr-2';
+            }
+            
+            toast.classList.remove('hidden');
+            toast.classList.add('opacity-100');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 300);
+            }, 3000);
+        }
+
+        // Debug functions
+        async function testConnection() {
+            const testUrl = apiUrlInput.value;
+            debugStatus.textContent = 'Probando conexión...';
+            
+            try {
+                const response = await fetch(testUrl);
+                if (response.ok) {
+                    debugStatus.textContent = '✓ Conexión exitosa';
+                    debugStatus.className = 'text-sm text-green-600';
+                } else {
+                    debugStatus.textContent = `✗ Error: ${response.status} ${response.statusText}`;
+                    debugStatus.className = 'text-sm text-red-600';
+                }
+            } catch (error) {
+                debugStatus.textContent = `✗ Error de conexión: ${error.message}`;
+                debugStatus.className = 'text-sm text-red-600';
+            }
+        }
+
+        function saveApiUrl() {
+            const newUrl = apiUrlInput.value;
+            API_BASE_URL = newUrl;
+            localStorage.setItem('apiUrl', newUrl);
+            updateApiUrlDisplay();
+            debugStatus.textContent = 'URL guardada correctamente';
+            debugStatus.className = 'text-sm text-green-600';
+            loadUsers();
+        }
+    </script>
+</body>
+</html>
